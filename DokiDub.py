@@ -49,7 +49,7 @@ except ImportError:
     pystray = None
 
 APP_NAME = "DokiDub"
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 UPDATE_REPO = "doomAWL2/DokiDub"
 UPDATE_ASSET = "DokiDub_Installer.exe"
 GAME_FOLDER_NAME = "Doki Doki Literature Club"
@@ -521,6 +521,18 @@ class ConsoleWindow(tk.Toplevel):
 
 
 # ---------- Fish Audio and WAV helpers ----------
+
+def game_running():
+    """True/False if DDLC.exe is running, None if the check itself failed."""
+    try:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % EXE_NAME, "/NH"],
+                             capture_output=True, text=True, timeout=15,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except Exception as e:
+        log("WARN", "could not check for the game process: %r" % (e,))
+        return None
+    return EXE_NAME.lower() in out.lower()
+
 
 def redact(text, secrets):
     for secret in secrets:
@@ -1724,8 +1736,29 @@ class DokiDub(tk.Tk):
             self.hide_to_tray()
 
     def watch_game(self, proc):
-        code = proc.wait()
-        log("INFO", "game closed (exit code %s), bringing the launcher back" % code)
+        # DDLC.exe can hand off to a child process and exit at once, so proc.wait() is not reliable.
+        # Watch for the game by its process name until it has really gone.
+        started = time.time()
+        seen = False
+        gone_for = 0
+        while True:
+            time.sleep(2)
+            running = game_running()
+            if running is None:
+                if time.time() - started > 60:
+                    break
+                continue
+            if running:
+                seen = True
+                gone_for = 0
+            elif seen:
+                gone_for += 1
+                if gone_for >= 2:
+                    break
+            elif time.time() - started > 60:
+                log("WARN", "game process was not seen, bringing the launcher back")
+                break
+        log("INFO", "game closed, bringing the launcher back")
         self.events.put(("show", None))
 
     def preview(self, name):

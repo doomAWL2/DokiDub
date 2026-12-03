@@ -62,9 +62,17 @@ jobs:
           New-Item -ItemType File -Path dist/.portable -Force | Out-Null
           Compress-Archive -Path dist/DokiDub_Installer.exe, dist/.portable -DestinationPath dist/DokiDub_Portable.zip -Force
 
+      - name: Write release notes from CHANGELOG.md
+        if: steps.exists.outputs.exists == 'false'
+        shell: bash
+        run: |
+          v="${{ steps.version.outputs.tag }}"
+          awk -v h="## $v" 'index($0, h) == 1 {f = 1; next} /^## / {f = 0} f' CHANGELOG.md > notes.md
+          printf '\n---\n**Full changelog:** https://github.com/%s/blob/main/CHANGELOG.md\n' "${{ github.repository }}" >> notes.md
+
       - name: Publish GitHub release
         if: steps.exists.outputs.exists == 'false'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ steps.version.outputs.tag }}" "dist/DokiDub_Installer.exe" "dist/DokiDub_Portable.zip" --target "$env:GITHUB_SHA" --title "DokiDub ${{ steps.version.outputs.tag }}" --generate-notes
+        run: gh release create "${{ steps.version.outputs.tag }}" "dist/DokiDub_Installer.exe" "dist/DokiDub_Portable.zip" --target "$env:GITHUB_SHA" --title "DokiDub ${{ steps.version.outputs.tag }}" --notes-file notes.md
