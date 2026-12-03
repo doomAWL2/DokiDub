@@ -1,0 +1,63 @@
+name: Bug report
+description: Something broke or a line sounds wrong
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What went wrong, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the launcher
+        2. Press launch game
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DokiDub version
+      description: Shown under the title in the launcher, for example 1.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game?
+      options:
+        - Base game
+        - Blue Skies
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - Installer (DokiDub_Installer.exe)
+        - Portable (DokiDub_Portable.zip)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: zip
+    attributes:
+      label: Attach the bug report zip
+      description: |
+        In the launcher, go to Settings and press **bug report**. It makes a zip in your AppData\DokiDub folder, and the folder opens for you.
+        Drag that zip into this box. Your API key is removed from it.
+      placeholder: Drag the zip file here
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, the line of dialogue that sounded wrong, or console output.
