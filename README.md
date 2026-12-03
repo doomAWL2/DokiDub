@@ -2,7 +2,7 @@
 
 **Every line in Doki Doki Literature Club, voiced by AI.**
 
-DokiDub adds voices for Monika, Natsuki, Sayori and Yuri to the base game and Blue Skies. It comes with a launcher that handles setup, settings, mute and updates, and it hides to the tray while you play.
+**Supports the base game and Blue Skies.** DokiDub adds voices for Monika, Natsuki, Sayori and Yuri. It comes with a launcher that handles setup, settings, mute and updates, and it hides to the tray while you play.
 
 > DokiDub is a fan project. It does not include any DDLC game files or art, and it is not affiliated with Team Salvato, Fish Audio, or any voice actor.
 
