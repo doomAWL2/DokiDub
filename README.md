@@ -16,4 +16,4 @@ A free Doki Doki Literature Club mod that voices the girls with Fish Audio text-
 The launcher checks for new releases when it starts. Press the update button to download and run the new installer.
 
 ## Building a release
-Push a tag such as `v1.1.1`. The workflow checks that `DokiDub.py` and `Setup.py` have the same version, builds `DokiDub_Setup.exe`, and publishes it as a release. Bump both version numbers first.
+Bump `VERSION` in `DokiDub.py` and `SETUP_VERSION` in `Setup.py` to the same new number, then push to `main`. The workflow builds `DokiDub_Setup.exe` and publishes it as a release tagged `v<version>`. If that version already has a release, nothing is built.
