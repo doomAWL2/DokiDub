@@ -2,6 +2,11 @@
 
 Newest first. Each release lists the most useful changes. If you're on an older version, check here before updating.
 
+## v1.1.4
+**New**
+- Updates download with a progress bar on the station page.
+- Updates install by themselves: the launcher closes, the new version installs, DokiDub reopens, and the downloaded installer is deleted.
+
 ## v1.1.3
 **New**
 - "New launcher available" box on the station page, with a button to install the update.

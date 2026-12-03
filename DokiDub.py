@@ -49,7 +49,7 @@ except ImportError:
     pystray = None
 
 APP_NAME = "DokiDub"
-VERSION = "1.1.3"
+VERSION = "1.1.4"
 UPDATE_REPO = "doomAWL2/DokiDub"
 UPDATE_ASSET = "DokiDub_Installer.exe"
 GAME_FOLDER_NAME = "Doki Doki Literature Club"
@@ -607,13 +607,22 @@ def fetch_latest_release():
     return tag or None, url
 
 
-def download_update(url):
+def download_update(url, progress=None):
     folder = os.path.join(app_data_dir(), "update")
     os.makedirs(folder, exist_ok=True)
     dest = os.path.join(folder, UPDATE_ASSET)
     req = urllib.request.Request(url, headers={"User-Agent": "DokiDub/%s" % VERSION})
     with urllib.request.urlopen(req, timeout=180) as r, open(dest + ".part", "wb") as f:
-        shutil.copyfileobj(r, f)
+        total = int(r.headers.get("Content-Length") or 0)
+        done = 0
+        while True:
+            chunk = r.read(64 * 1024)
+            if not chunk:
+                break
+            f.write(chunk)
+            done += len(chunk)
+            if progress and total:
+                progress(min(1.0, done / float(total)))
     os.replace(dest + ".part", dest)
     return dest
 
@@ -895,6 +904,8 @@ class DokiDub(tk.Tk):
         self.update_tag = None
         self.update_url = None
         self.update_busy = False
+        self.update_stage = None
+        self.update_progress = 0.0
         SECRETS[:] = [self.key_var.get().strip()]
         for var in (self.master_var, self.mute_var, self.sanitize_var, self.pron_var):
             var.trace_add("write", self.schedule_save)
@@ -1154,11 +1165,24 @@ class DokiDub(tk.Tk):
         if self.update_tag:
             x, y = RIGHT_X, 552
             self.draw_poly(x, y, RIGHT_W, 80, PAL["panel2"], PAL["accent"], 2, c=16)
-            self.draw_text(x + 18, y + 14, "NEW LAUNCHER AVAILABLE", F_NAME, PAL["accent"])
-            self.draw_text(x + 18, y + 46, "Version %s is ready. Your settings and voices are kept." % self.update_tag,
-                           F_SMALL, PAL["text"], width=500)
-            self.add(Btn(self, x + RIGHT_W - 18 - 150, y + 22, 150, 36, "get %s" % self.update_tag,
-                         self.apply_update, PAL["accent"], "solid", enabled=not self.update_busy))
+            if self.update_stage == "downloading":
+                pct = int(round(self.update_progress * 100))
+                self.draw_text(x + 18, y + 12, "DOWNLOADING %s" % self.update_tag, F_NAME, PAL["accent"])
+                self.draw_text(x + RIGHT_W - 18, y + 14, "%d%%" % pct, F_BTN, PAL["text"], anchor="ne")
+                bx, by, bw = x + 18, y + 50, RIGHT_W - 36
+                self.cv.create_rectangle(bx, by, bx + bw, by + 14, fill=PAL["edge"], outline="", tags="ui")
+                self.cv.create_rectangle(bx, by, bx + bw * max(0.0, min(1.0, self.update_progress)), by + 14,
+                                         fill=PAL["accent"], outline="", tags="ui")
+            elif self.update_stage == "installing":
+                self.draw_text(x + 18, y + 12, "INSTALLING %s" % self.update_tag, F_NAME, PAL["accent"])
+                self.draw_text(x + 18, y + 46, "DokiDub will close and reopen by itself. Your settings are kept.",
+                               F_SMALL, PAL["text"], width=RIGHT_W - 36)
+            else:
+                self.draw_text(x + 18, y + 14, "NEW LAUNCHER AVAILABLE", F_NAME, PAL["accent"])
+                self.draw_text(x + 18, y + 46, "Version %s is ready. Your settings and voices are kept." % self.update_tag,
+                               F_SMALL, PAL["text"], width=500)
+                self.add(Btn(self, x + RIGHT_W - 18 - 150, y + 22, 150, 36, "get %s" % self.update_tag,
+                             self.apply_update, PAL["accent"], "solid", enabled=not self.update_busy))
 
     def page_voices(self):
         for name in CHARACTERS:
@@ -1622,11 +1646,13 @@ class DokiDub(tk.Tk):
         if not self.update_url or self.update_busy:
             return
         self.update_busy = True
-        self.say("Downloading %s..." % self.update_tag)
+        self.update_stage = "downloading"
+        self.update_progress = 0.0
+        self.redraw()
         url = self.update_url
         def work():
             try:
-                path = download_update(url)
+                path = download_update(url, progress=lambda p: self.events.put(("update_progress", p)))
                 log("OK", "update downloaded: %s" % path)
                 self.events.put(("update_ready", path))
             except Exception as e:
@@ -1873,15 +1899,23 @@ class DokiDub(tk.Tk):
                 elif kind == "update_done":
                     self.update_busy = False
                     self.redraw()
+                elif kind == "update_progress":
+                    self.update_progress = value
+                    self.redraw()
                 elif kind == "update_ready":
+                    # The setup runs on its own: it closes this launcher, installs, reopens DokiDub
+                    # and deletes itself.
                     try:
-                        subprocess.Popen([value])
+                        subprocess.Popen([value, "--auto-update"])
                     except OSError as e:
                         log("ERROR", "could not start the update: %r" % (e,))
+                        self.update_stage = None
                         self.say("Could not start the update.", "error")
+                        self.redraw()
                         continue
-                    self.quit_app()
-                    return
+                    self.update_stage = "installing"
+                    self.redraw()
+                    self.after(2500, self.quit_app)
                 elif kind == "mute":
                     self.mute_var.set(not bool(self.mute_var.get()))
                     play_sound("click")

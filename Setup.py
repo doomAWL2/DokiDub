@@ -18,8 +18,10 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 
 APP = "DokiDub"
-SETUP_VERSION = "1.1.3"
+SETUP_VERSION = "1.1.4"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# The launcher runs the setup with --auto-update after a download: no clicks, reopen DokiDub, delete the setup.
+AUTO = "--auto-update" in sys.argv
 PY_CANDIDATES = [["py", "-3.13"], ["py", "-3.12"], ["py", "-3.14"], ["py"], ["python"]]
 PAL = {
     "bg": "#FFF1F7", "panel": "#FFFFFF", "panel2": "#FFE4F1", "edge": "#F2C9DE",
@@ -152,6 +154,28 @@ class Setup(tk.Tk):
         self.build_ui()
         self.after(100, self.poll)
         self.after(40, self.animate)
+        if AUTO:
+            self.withdraw()
+            self.after(300, self.auto_start)
+
+    def auto_start(self):
+        rec = read_record()
+        folder = rec["install_dir"] if rec and rec.get("install_dir") else default_install_folder()
+        self.folder.set(folder)
+        self.busy = True
+        threading.Thread(target=self.install, args=(folder,), daemon=True).start()
+
+    def auto_finish(self):
+        exe = os.path.join(self.done_folder, APP + ".exe")
+        try:
+            subprocess.Popen([exe], cwd=self.done_folder)
+        except OSError:
+            pass
+        if getattr(sys, "frozen", False):
+            # This setup can't delete itself while running. Wait a moment, then delete it.
+            subprocess.Popen(["cmd", "/c", 'ping -n 4 127.0.0.1 >nul & del /f /q "%s"' % sys.executable],
+                             creationflags=NO_WINDOW)
+        self.destroy()
 
     def build_ui(self):
         head = tk.Canvas(self, width=720, height=120, bg=PAL["panel"], highlightthickness=0, bd=0)
@@ -252,6 +276,12 @@ class Setup(tk.Tk):
                 if item == "__DONE__":
                     self.finish_ok()
                     continue
+                if item == "__AUTO_DONE__":
+                    self.auto_finish()
+                    return
+                if item == "__AUTO_FAILED__":
+                    self.deiconify()
+                    continue
                 self.log.insert("end", item + "\n")
                 self.log.see("end")
         except queue.Empty:
@@ -327,9 +357,11 @@ class Setup(tk.Tk):
             self.say("All done! DokiDub.exe is in: " + folder)
             self.say("Launch it with the DokiDub shortcut or DokiDub.exe.")
             self.done_folder = folder
-            self.events.put("__DONE__")
+            self.events.put("__AUTO_DONE__" if AUTO else "__DONE__")
         except Exception as e:
             self.say("ERROR: " + str(e))
+            if AUTO:
+                self.events.put("__AUTO_FAILED__")
             self.after(0, lambda: messagebox.showerror("Setup failed", str(e)))
         finally:
             self.busy = False
