@@ -49,9 +49,9 @@ except ImportError:
     pystray = None
 
 APP_NAME = "DokiDub"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 UPDATE_REPO = "doomAWL2/DokiDub"
-UPDATE_ASSET = "DokiDub_Setup.exe"
+UPDATE_ASSET = "DokiDub_Installer.exe"
 GAME_FOLDER_NAME = "Doki Doki Literature Club"
 EXE_NAME = "DDLC.exe"
 BLUE_SKIES_MIN_BYTES = 100 * 1024 * 1024
@@ -61,13 +61,13 @@ CONFIG_FILE = "zz_fishvoice_config.json"
 MODELS = ["s2.1-pro-free", "s2.1-pro"]
 CHARACTERS = ["monika", "natsuki", "sayori", "yuri"]
 DEFAULT_VOICES = {
-    "yuri": "b8c7438f2521409d82b74269324412d6",
+    "yuri": "b52365ac932744fc96296fd5832b502a",
     "natsuki": "4bf602c120db40799d63252f015edd65",
-    "sayori": "f8ddc3fca80d44e483a59fc67bf1e788",
-    "monika": "0c03219a981c4570a1b23a15b4107f30",
+    "sayori": "ee58c915e8c34f0da1f801b33bcad66e",
+    "monika": "8ef23519b6314cf984fe494ba6bb182d",
 }
-DEFAULT_VOLUME = {"yuri": 0.70, "natsuki": 1.70, "sayori": 2.00, "monika": 1.65}  # 70%, 170%, 200%, 165%
-DEFAULT_EMOTION = {"yuri": "calm", "natsuki": "excited", "sayori": "happy", "monika": "confident"}
+DEFAULT_VOLUME = {"yuri": 1.10, "natsuki": 2.00, "sayori": 1.30, "monika": 0.70}  # 110%, 200%, 130%, 70%
+DEFAULT_EMOTION = {"yuri": "shy", "natsuki": "angry", "sayori": "happy", "monika": "confident"}
 EMOTIONS = ["calm", "happy", "excited", "curious", "confident", "sad", "shy", "determined", "nervous", "angry"]
 PREVIEW_LINES = {
     "monika": "Hey, it's me. Ready to talk?",

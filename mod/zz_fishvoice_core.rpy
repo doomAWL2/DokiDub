@@ -43,16 +43,16 @@ init -2 python:
     # Built-in default voices. Any voice in zz_fishvoice_config.json overrides these,
     # and an empty string in the config keeps the built-in one.
     FV_DEFAULT_VOICES = {
-        "yuri": "b8c7438f2521409d82b74269324412d6",
+        "yuri": "b52365ac932744fc96296fd5832b502a",
         "natsuki": "4bf602c120db40799d63252f015edd65",
-        "sayori": "f8ddc3fca80d44e483a59fc67bf1e788",
-        "monika": "0c03219a981c4570a1b23a15b4107f30",
+        "sayori": "ee58c915e8c34f0da1f801b33bcad66e",
+        "monika": "8ef23519b6314cf984fe494ba6bb182d",
     }
-    FV_DEFAULT_VOLUME = {"yuri": 0.70, "natsuki": 1.70, "sayori": 2.00, "monika": 1.65}
+    FV_DEFAULT_VOLUME = {"yuri": 1.10, "natsuki": 2.00, "sayori": 1.30, "monika": 0.70}
     FV_CFG = {"cache_dir": "", "api_key": "", "voices": dict(FV_DEFAULT_VOICES), "model": "s2.1-pro-free",
                "muted": False, "master": 1.0, "sanitize": True, "pronounce": {}}
     # Default emotion per character. "!" and "?" in a line override it.
-    FV_DEFAULT_EMOTION = {"yuri": "calm", "natsuki": "excited", "sayori": "happy", "monika": "confident"}
+    FV_DEFAULT_EMOTION = {"yuri": "shy", "natsuki": "angry", "sayori": "happy", "monika": "confident"}
     FV_VOLUME = {}
     FV_CFG_PATH = os.path.join(renpy.config.gamedir, "zz_fishvoice_config.json")
     FV_LIVE_MTIME = [0]
@@ -109,11 +109,25 @@ init -2 python:
     def fv_speakable(what):
         return fv_pronounce(fv_clean(what))
 
+    FV_INTERP = re.compile(r"\[([A-Za-z_][A-Za-z0-9_]*)\]")
+
+    def fv_interpolate(text):
+        # Ren'Py fills [name] at display time, so the raw text still has the brackets.
+        # Look each one up in the store (e.g. [y_name] -> Yuri, [player] -> the player's name).
+        def sub(m):
+            try:
+                val = getattr(renpy.store, m.group(1))
+            except Exception:
+                return ""
+            if isinstance(val, (basestring, int, float)):
+                return "%s" % (val,)
+            return ""
+        return FV_INTERP.sub(sub, text)
+
+    def fv_has_words(text):
+        return re.search(r"\w", text, re.U) is not None
+
     def fv_emotion(name, text):
-        if "!" in text:
-            return "excited"
-        if "?" in text:
-            return "curious"
         return FV_DEFAULT_EMOTION.get(name, "")
 
     def fv_cache_path(voice, model, text):
@@ -413,6 +427,7 @@ init -2 python:
             return
         key = fv_speaker_key(node.who)
         what = node.what if isinstance(node.what, basestring) else ""
+        what = fv_interpolate(what)
         fv_log("  speaker=%r voice=%r text_chars=%d" % (key, fv_voice_for(key), len(what)))
         voice = fv_voice_for(key)
         if not voice or not FV_CFG.get("api_key") or not what:
@@ -420,6 +435,10 @@ init -2 python:
             FV_STATE["status"] = "Waiting for next line"
             return
         text = fv_speakable(what)
+        if not fv_has_words(text):
+            fv_log("  skipped: nothing to say after cleanup (%r)" % (what[:40],))
+            FV_STATE["status"] = "Waiting for next line"
+            return
         full = "[%s] %s" % (fv_emotion(key, text), text)
         dest = fv_cache_path(voice, FV_CFG["model"], full)
         gain = FV_VOLUME.get(key, FV_DEFAULT_VOLUME.get(key, 1.0)) * FV_CFG.get("master", 1.0)
