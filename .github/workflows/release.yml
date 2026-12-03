@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check tag matches launcher and setup versions
+        shell: pwsh
+        run: |
+          $tag = "$env:GITHUB_REF_NAME".TrimStart("v")
+          $launcher = (Select-String -Path DokiDub.py -Pattern '^VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          $setup = (Select-String -Path Setup.py -Pattern '^SETUP_VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          if ($tag -ne $launcher -or $tag -ne $setup) {
+            Write-Error "Tag $tag, launcher $launcher and setup $setup must all match."
+            exit 1
+          }
+
+      - name: Install build tools
+        run: python -m pip install --upgrade pyinstaller pillow pystray
+
+      - name: Build DokiDub_Setup.exe
+        run: >-
+          python -m PyInstaller --noconfirm --onefile --windowed --name DokiDub_Setup
+          --icon DokiDub.ico --distpath dist --workpath build --specpath build
+          --add-data "DokiDub.py;payload" --add-data "DokiDub.ico;payload"
+          --add-data "mod;payload/mod" --add-data "get_python.ps1;payload" Setup.py
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" "dist/DokiDub_Setup.exe" --title "DokiDub $env:GITHUB_REF_NAME" --generate-notes
