@@ -51,7 +51,7 @@ jobs:
         if: steps.exists.outputs.exists == 'false'
         run: >-
           python -m PyInstaller --noconfirm --onefile --windowed --name DokiDub_Setup
-          --icon DokiDub.ico --distpath dist --workpath build --specpath build
+          --icon DokiDub.ico --distpath dist --workpath build --specpath .
           --add-data "DokiDub.py;payload" --add-data "DokiDub.ico;payload"
           --add-data "mod;payload/mod" --add-data "get_python.ps1;payload" Setup.py
 
