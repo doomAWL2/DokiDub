@@ -49,7 +49,7 @@ except ImportError:
     pystray = None
 
 APP_NAME = "DokiDub"
-VERSION = "1.1.2"
+VERSION = "1.1.3"
 UPDATE_REPO = "doomAWL2/DokiDub"
 UPDATE_ASSET = "DokiDub_Installer.exe"
 GAME_FOLDER_NAME = "Doki Doki Literature Club"
@@ -1151,11 +1151,25 @@ class DokiDub(tk.Tk):
             x = RIGHT_X + i * 180
             self.cv.create_rectangle(x, 506, x + 168, 516, fill=PAL["ok"] if i < ready else PAL["edge"],
                                      outline="", tags="ui")
+        if self.update_tag:
+            x, y = RIGHT_X, 552
+            self.draw_poly(x, y, RIGHT_W, 80, PAL["panel2"], PAL["accent"], 2, c=16)
+            self.draw_text(x + 18, y + 14, "NEW LAUNCHER AVAILABLE", F_NAME, PAL["accent"])
+            self.draw_text(x + 18, y + 46, "Version %s is ready. Your settings and voices are kept." % self.update_tag,
+                           F_SMALL, PAL["text"], width=500)
+            self.add(Btn(self, x + RIGHT_W - 18 - 150, y + 22, 150, 36, "get %s" % self.update_tag,
+                         self.apply_update, PAL["accent"], "solid", enabled=not self.update_busy))
 
     def page_voices(self):
         for name in CHARACTERS:
             cx, cy = CARD_POS[name]
             self.draw_card(name, cx, cy)
+        self.add(Btn(self, RIGHT_X + RIGHT_W - 170, 644, 170, 28, "save voices", self.save_voices,
+                     PAL["accent"], "solid"))
+
+    def save_voices(self):
+        self.save_all(quiet=True)
+        self.say("Voices saved.", "confirm")
 
     def draw_card(self, name, cx, cy):
         c = self.chars[name]
@@ -1854,7 +1868,7 @@ class DokiDub(tk.Tk):
                     self.update_tag, self.update_url = value
                     log("OK", "update available: %s" % self.update_tag)
                     play_sound("confirm")
-                    self.say("Update %s is ready. Press get %s." % (self.update_tag, self.update_tag))
+                    self.say("New launcher %s is available. See the box on the station page." % self.update_tag)
                     self.redraw()
                 elif kind == "update_done":
                     self.update_busy = False

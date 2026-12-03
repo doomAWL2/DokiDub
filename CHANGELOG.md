@@ -2,6 +2,11 @@
 
 Newest first. Each release lists the most useful changes. If you're on an older version, check here before updating.
 
+## v1.1.3
+**New**
+- "New launcher available" box on the station page, with a button to install the update.
+- Voices page has its own save button.
+
 ## v1.1.2
 **Fixes**
 - The launcher now hides to the tray when the game starts and comes back when you quit it. Before, it sometimes popped back up right away.

@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 
 APP = "DokiDub"
-SETUP_VERSION = "1.1.2"
+SETUP_VERSION = "1.1.3"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 PY_CANDIDATES = [["py", "-3.13"], ["py", "-3.12"], ["py", "-3.14"], ["py"], ["python"]]
 PAL = {
