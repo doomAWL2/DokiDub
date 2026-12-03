@@ -28,12 +28,15 @@ jobs:
 
       - name: Skip if this version is already released
         id: exists
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "${{ steps.version.outputs.tag }}" *> $null
-          if ($LASTEXITCODE -eq 0) { "exists=true" } else { "exists=false" } | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          if gh release view "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-python@v5
         if: steps.exists.outputs.exists == 'false'
