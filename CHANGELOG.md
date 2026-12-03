@@ -2,6 +2,15 @@
 
 Newest first. Each release lists the most useful changes. If you're on an older version, check here before updating.
 
+## v1.2.0
+**New look**
+- The launcher and installer have a softer design: rounded panels, soft shadows, and a cream background. Every button, card and tab is in the same place as before.
+- Friendlier wording throughout, like "Four quick steps, then launch" and "Test line (blank = default)".
+- The launcher's station page shows an update box, with a progress bar while the new version downloads.
+
+**Fixes**
+- Names in lines like `[y_name]` are spoken again (from 1.1.1).
+
 ## v1.1.4
 **New**
 - Updates download with a progress bar on the station page.

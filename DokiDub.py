@@ -49,7 +49,7 @@ except ImportError:
     pystray = None
 
 APP_NAME = "DokiDub"
-VERSION = "1.1.4"
+VERSION = "1.2.0"
 UPDATE_REPO = "doomAWL2/DokiDub"
 UPDATE_ASSET = "DokiDub_Installer.exe"
 GAME_FOLDER_NAME = "Doki Doki Literature Club"
@@ -88,39 +88,38 @@ STATUS_Y = 676
 CARD_W, CARD_H = 344, 262
 CARD_POS = {"monika": (368, 96), "natsuki": (728, 96), "sayori": (368, 374), "yuri": (728, 374)}
 
-# Cyberpunk palette. Each girl keeps her own neon.
+# Soft palette. Each girl keeps her own colour.
 PAL = {
-    "bg": "#FFF1F7", "panel": "#FFFFFF", "panel2": "#FFE4F1", "edge": "#F2C9DE",
-    "text": "#4A2C5A", "ink": "#4A2C5A", "muted": "#8E7A9E", "accent": "#FF6FA5", "cyan": "#7DB8F5",
-    "ok": "#3FBF7F", "warn": "#F5A623", "error": "#FF5C7A",
-    "monika": "#6FD79A", "natsuki": "#FF7FAF", "sayori": "#7DB8F5", "yuri": "#B08CF5",
+    "bg": "#FFF8FC", "panel": "#FFFFFF", "panel2": "#FFF0F7", "edge": "#F4D5E7", "shadow": "#F5DCEB",
+    "text": "#5B3D66", "ink": "#5B3D66", "muted": "#A08BB0", "accent": "#FF7AB0", "cyan": "#86BDF2",
+    "ok": "#4CC48C", "warn": "#F7A93B", "error": "#FF6B86",
+    "monika": "#7FD6A4", "natsuki": "#FF8DBB", "sayori": "#86BDF2", "yuri": "#B89CF2",
 }
 
-F_TITLE = ("Segoe UI Black", 22)
-F_HEAD = ("Segoe UI Black", 16)
-F_NAME = ("Segoe UI Black", 12)
-F_NAV = ("Segoe UI Semibold", 11)
+F_TITLE = ("Segoe UI Black", 20)
+F_HEAD = ("Segoe UI Black", 15)
+F_NAME = ("Segoe UI Black", 13)
+F_NAV = ("Segoe UI Semibold", 10)
 F_BODY = ("Segoe UI", 10)
 F_SMALL = ("Segoe UI", 9)
 F_BTN = ("Segoe UI Semibold", 9)
-F_LABEL = ("Consolas", 8)
+F_LABEL = ("Segoe UI Semibold", 8)
 F_MONO = ("Consolas", 9)
 
 BOOT_LINES = [
-    "> linking fish audio ........ ok",
-    "> loading four voice slots .. ok",
-    "> checking your game",
-    "> systems online",
+    "waking up the voices...",
+    "looking for your game",
+    "almost ready",
 ]
 LAUNCH_LINES = [
-    "> loading her voice clips",
-    "> syncing the mod",
-    "> starting DDLC",
+    "getting her voice ready",
+    "syncing the mod",
+    "opening DDLC",
 ]
 PAGE_HINTS = {
-    "station": "Four steps, top to bottom. Then launch.",
-    "voices": "Tune her voice, then tap listen to hear it.",
-    "settings": "Saved to AppData. Press save after you change things.",
+    "station": "Four quick steps, then launch.",
+    "voices": "Tweak her voice, then press listen to hear it.",
+    "settings": "Everything here is saved on this PC, not in the game folder.",
 }
 
 
@@ -491,7 +490,7 @@ class ConsoleWindow(tk.Toplevel):
             self.text.tag_configure(level, foreground=color)
         self.text.insert("end", "DokiDub console.  white = normal   green = working   "
                                 "yellow = warning   red = error\n\n", "INFO")
-        self.tails = [LogTail(launcher_log_path, "LAUNCHER"), LogTail(game_log_path, "GAME")]
+        self.tails = [LogTail(launcher_log_path, "LAUNCHER"), LogTail(game_log_path, "Game")]
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.poll()
 
@@ -723,20 +722,19 @@ class Btn(Widget):
         hov = self.hover and self.enabled
         col = self.color if self.enabled else PAL["edge"]
         if self.style == "solid":
-            fill = mix(col, "#FFFFFF", 0.25) if hov else col
-            outline, fg = fill, PAL["ink"]
+            fill = mix(col, "#FFFFFF", 0.22) if hov else col
+            outline, fg = "", PAL["ink"]
             if not self.enabled:
-                fill, outline, fg = PAL["edge"], PAL["edge"], PAL["muted"]
+                fill, fg = PAL["edge"], PAL["muted"]
         elif self.style == "danger":
             fill = mix(PAL["panel2"], PAL["error"], 0.35 if hov else 0.12)
             outline, fg = PAL["error"], PAL["text"]
         else:
-            fill = mix(PAL["panel2"], col, 0.25 if hov else 0.0)
+            fill = mix(PAL["panel"], col, 0.22 if hov else 0.0)
             outline = col if self.enabled else PAL["edge"]
             fg = col if self.enabled else PAL["muted"]
-        self.app.draw_poly(self.x, self.y, self.w, self.h, fill, outline, 2 if hov else 1, c=8)
-        self.app.draw_text(self.x + self.w / 2.0, self.y + self.h / 2.0, self.label.upper(),
-                           F_BTN, fg, anchor="center")
+        self.app.draw_poly(self.x, self.y, self.w, self.h, fill, outline, 2 if hov else 1, c=self.h / 2.0)
+        self.app.draw_text(self.x + self.w / 2.0, self.y + self.h / 2.0, self.label, F_BTN, fg, anchor="center")
 
     def click(self, px, py):
         if self.enabled and self.cmd:
@@ -745,18 +743,17 @@ class Btn(Widget):
 
 class Toggle(Widget):
     def __init__(self, app, x, y, var, color):
-        super().__init__(app, x, y, 56, 24)
+        super().__init__(app, x, y, 56, 26)
         self.var = var
         self.color = color
 
     def draw(self):
         on = bool(self.var.get())
         pos = self.app.toggle_pos.get(str(self.var), 1.0 if on else 0.0)
-        track = mix(PAL["panel2"], self.color, 0.55) if on else PAL["panel2"]
-        self.app.draw_poly(self.x, self.y, self.w, self.h, track, self.color if on else PAL["edge"], 1, c=6)
-        kx = self.x + 4 + (self.w - 8 - 16) * pos
-        self.app.cv.create_oval(kx, self.y + 4, kx + 16, self.y + 20,
-                                fill=PAL["text"] if on else PAL["muted"], outline="", tags="ui")
+        track = mix(PAL["edge"], self.color, 0.85) if on else PAL["edge"]
+        self.app.draw_poly(self.x, self.y, self.w, self.h, track, "", 0, c=self.h / 2.0)
+        kx = self.x + 4 + (self.w - 8 - 18) * pos
+        self.app.cv.create_oval(kx, self.y + 4, kx + 18, self.y + 22, fill="#FFFFFF", outline="", tags="ui")
 
     def click(self, px, py):
         self.var.set(not bool(self.var.get()))
@@ -776,11 +773,11 @@ class Slider(Widget):
         cy = self.y + 10
         p = max(0.0, min(1.0, float(self.var.get()) / 2.0))
         cv = self.app.cv
-        cv.create_rectangle(self.x, cy - 3, self.x + self.w, cy + 3, fill=PAL["edge"], outline="", tags="ui")
-        cv.create_rectangle(self.x, cy - 3, self.x + self.w * p, cy + 3, fill=self.color, outline="", tags="ui")
+        self.app.draw_poly(self.x, cy - 3, self.w, 6, PAL["edge"], "", 0, c=3)
+        self.app.draw_poly(self.x, cy - 3, max(6.0, self.w * p), 6, self.color, "", 0, c=3)
         kx = self.x + self.w * p
-        r = 8 if self.hover else 6
-        cv.create_oval(kx - r, cy - r, kx + r, cy + r, fill=PAL["text"], outline=self.color, width=2, tags="ui")
+        r = 9 if self.hover else 7
+        cv.create_oval(kx - r, cy - r, kx + r, cy + r, fill="#FFFFFF", outline=self.color, width=3, tags="ui")
 
     def set_from(self, px):
         p = max(0.0, min(1.0, (px - self.x) / float(self.w)))
@@ -799,9 +796,10 @@ class Selector(Widget):
     def draw(self):
         hov = self.hover
         self.app.draw_poly(self.x, self.y, self.w, self.h, PAL["panel2"],
-                           self.color if hov else PAL["edge"], 2 if hov else 1, c=7)
+                           self.color if hov else PAL["edge"], 2 if hov else 1, c=self.h / 2.0)
         cy = self.y + self.h / 2.0
-        self.app.draw_text(self.x + self.w / 2.0, cy, str(self.var.get()).upper(), F_BTN, PAL["text"], anchor="center")
+        self.app.draw_text(self.x + self.w / 2.0, cy, str(self.var.get()).capitalize(), F_BTN, PAL["text"],
+                           anchor="center")
         self.app.draw_text(self.x + 12, cy, "<", F_BTN, self.color, anchor="center")
         self.app.draw_text(self.x + self.w - 12, cy, ">", F_BTN, self.color, anchor="center")
 
@@ -814,7 +812,7 @@ class Selector(Widget):
 
 
 class Nav(Widget):
-    """Header tab. The open one gets a pulsing underline."""
+    """Header tab. The open one is a highlighted pill."""
 
     def __init__(self, app, x, y, w, h, label, page):
         super().__init__(app, x, y, w, h)
@@ -824,14 +822,11 @@ class Nav(Widget):
     def draw(self):
         app = self.app
         active = app.page == self.page
-        if active or self.hover:
-            app.draw_poly(self.x, self.y, self.w, self.h, PAL["panel2"] if active else PAL["panel"],
-                          PAL["edge"], 1, c=10)
         if active:
-            bar = app.cv.create_rectangle(self.x + 12, self.y + self.h - 4, self.x + self.w - 12, self.y + self.h,
-                                          fill=PAL["accent"], outline="", tags="ui")
-            app.pulse(bar, PAL["accent"], PAL["cyan"], "fill")
-        fg = PAL["text"] if (active or self.hover) else PAL["muted"]
+            app.draw_poly(self.x, self.y, self.w, self.h, "#FFDCEB", "", 0, c=self.h / 2.0)
+        elif self.hover:
+            app.draw_poly(self.x, self.y, self.w, self.h, PAL["panel2"], "", 0, c=self.h / 2.0)
+        fg = "#B83F76" if active else (PAL["text"] if self.hover else PAL["muted"])
         app.draw_text(self.x + self.w / 2.0, self.y + self.h / 2.0, self.label, F_NAV, fg, anchor="center")
 
     def click(self, px, py):
@@ -848,8 +843,15 @@ class SpriteHit(Widget):
 # ---------- the app ----------
 
 def notch(x, y, w, h, c=12):
-    """Ticket-style panel: top-right and bottom-left corners are cut, the rest is square."""
-    return [x, y, x + w - c, y, x + w, y + c, x + w, y + h, x + c, y + h, x, y + h - c]
+    """Rounded rectangle as a smooth polygon. c is the corner radius."""
+    r = max(0.0, min(c, w / 2.0, h / 2.0))
+    pts = []
+    corners = ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180))
+    for cx, cy, start in corners:
+        for i in range(4):
+            ang = math.radians(start + i * 30)
+            pts += [cx + r * math.cos(ang), cy + r * math.sin(ang)]
+    return pts
 
 
 class DokiDub(tk.Tk):
@@ -970,47 +972,34 @@ class DokiDub(tk.Tk):
     def build_static(self):
         cv = self.cv
         cv.create_rectangle(0, 0, W, H, fill=PAL["bg"], outline="", tags="static")
-        for x in range(0, W, 60):
-            cv.create_line(x, 0, x, H, fill="#FFE6F1", tags="static")
-        for y in range(0, H, 60):
-            cv.create_line(0, y, W, y, fill="#FFE6F1", tags="static")
-        self.stars = []
-        colors = [PAL["accent"], PAL["cyan"], PAL["monika"], PAL["natsuki"], PAL["sayori"], PAL["yuri"]]
-        for _ in range(40):
-            x, y, s = random.uniform(0, W), random.uniform(0, H), random.choice([2, 3, 4])
-            item = cv.create_text(x, y, text="+", font=("Segoe UI", 8 + s), fill=random.choice(colors),
-                                  tags="static")
-            self.stars.append([item, x, y, random.uniform(0.2, 0.7)])
-        self.sweep = cv.create_rectangle(0, -60, W, 0, fill="#FFFFFF", outline="",
-                                         stipple="gray25", tags="static")
+        for x in range(14, W, 28):
+            for y in range(HEAD_H + 14, H, 28):
+                cv.create_oval(x - 1.5, y - 1.5, x + 1.5, y + 1.5, fill="#F6DFEC", outline="", tags="static")
 
-        # header with the title and a glitch ghost
+        # header: a plain white bar with the name
         cv.create_rectangle(0, 0, W, HEAD_H, fill=PAL["panel"], outline="", tags="static")
-        line = cv.create_rectangle(0, HEAD_H - 3, W, HEAD_H, fill=PAL["accent"], outline="", tags="static")
-        self.pulses_static.append((line, PAL["accent"], PAL["cyan"], "fill"))
-        self.title_ghost1 = cv.create_text(24, 10, text="DOKIDUB", font=F_TITLE, fill=PAL["cyan"],
-                                           anchor="nw", state="hidden", tags="static")
-        self.title_ghost2 = cv.create_text(24, 10, text="DOKIDUB", font=F_TITLE, fill=PAL["accent"],
-                                           anchor="nw", state="hidden", tags="static")
-        cv.create_text(24, 10, text="DOKIDUB", font=F_TITLE, fill=PAL["text"], anchor="nw", tags="static")
-        cv.create_text(26, 46, text="fish audio voice mod  //  v%s" % VERSION, font=F_LABEL,
-                       fill=PAL["muted"], anchor="nw", tags="static")
+        cv.create_line(0, HEAD_H, W, HEAD_H, fill=PAL["edge"], width=2, tags="static")
+        cv.create_text(26, 12, text="DokiDub", font=F_TITLE, fill=PAL["accent"], anchor="nw", tags="static")
+        cv.create_text(28, 46, text="a voice mod for Doki Doki Literature Club  \u00b7  v%s" % VERSION,
+                       font=F_SMALL, fill=PAL["muted"], anchor="nw", tags="static")
 
-        # left stage: the speech bubble and her picture
-        self.stage = cv.create_polygon(notch(SPR_X, SPR_Y, SPR_W, SPR_H, 18), fill=PAL["panel"],
-                                       outline=PAL["monika"], width=2, tags="static")
-        self.bubble = cv.create_polygon(notch(SPR_X + 16, SPR_Y + 16, SPR_W - 32, 118, 12),
-                                        fill=PAL["panel2"], outline=PAL["edge"], width=1, tags="static")
-        cv.create_polygon(SPR_X + 52, SPR_Y + 134, SPR_X + 74, SPR_Y + 134, SPR_X + 58, SPR_Y + 152,
+        # left stage: her picture on a soft card, with a speech bubble above
+        self.stage_shadow = cv.create_polygon(notch(SPR_X + 3, SPR_Y + 5, SPR_W, SPR_H, 26), fill=PAL["shadow"],
+                                              outline="", smooth=True, tags="static")
+        self.stage = cv.create_polygon(notch(SPR_X, SPR_Y, SPR_W, SPR_H, 26), fill=PAL["panel"],
+                                       outline=PAL["monika"], width=2, smooth=True, tags="static")
+        self.bubble = cv.create_polygon(notch(SPR_X + 16, SPR_Y + 16, SPR_W - 32, 118, 18),
+                                        fill=PAL["panel2"], outline=PAL["edge"], width=1, smooth=True, tags="static")
+        cv.create_polygon(SPR_X + 52, SPR_Y + 133, SPR_X + 74, SPR_Y + 133, SPR_X + 58, SPR_Y + 152,
                           fill=PAL["panel2"], outline="", tags="static")
         self.bubble_text_id = cv.create_text(SPR_X + 34, SPR_Y + 48, text="", font=F_BODY, fill=PAL["text"],
                                              anchor="nw", width=SPR_W - 68, tags="static")
         self.sprite_item = cv.create_image(SPR_CX, 244, anchor="n", state="hidden", tags="static")
-        self.fb_ring = cv.create_arc(SPR_CX - 96, 314, SPR_CX + 96, 506, start=0, extent=260,
-                                     style="arc", outline=PAL["monika"], width=3, tags="static")
-        self.fb_ring2 = cv.create_arc(SPR_CX - 74, 336, SPR_CX + 74, 484, start=180, extent=110,
-                                      style="arc", outline=PAL["cyan"], width=2, tags="static")
-        self.fb_items = [self.fb_ring, self.fb_ring2]
+        # a soft blush under her, in her colour
+        self.fb_ring = cv.create_oval(SPR_CX - 100, 486, SPR_CX + 100, 510, fill=PAL["panel2"], outline="",
+                                      tags="static")
+        self.fb_ring2 = None
+        self.fb_items = [self.fb_ring]
 
         # text entries: real Tk entries placed on the canvas, shown only on their page
         self.key_entry = self.make_entry(self.key_var, "settings", RIGHT_X + 150, 154, 300, 28,
@@ -1037,9 +1026,12 @@ class DokiDub(tk.Tk):
 
     # -- drawing helpers --
 
-    def draw_poly(self, x, y, w, h, fill, outline="", width=1, c=12):
+    def draw_poly(self, x, y, w, h, fill, outline="", width=1, c=12, shadow=False):
+        if shadow:
+            self.cv.create_polygon(notch(x + 3, y + 5, w, h, c), fill=PAL["shadow"], outline="", tags="ui",
+                                   smooth=True)
         return self.cv.create_polygon(notch(x, y, w, h, c), fill=fill, outline=outline,
-                                      width=width, tags="ui")
+                                      width=width, tags="ui", smooth=True)
 
     def draw_text(self, x, y, s, font, fill, anchor="nw", width=None):
         kw = {"width": width} if width else {}
@@ -1110,58 +1102,55 @@ class DokiDub(tk.Tk):
         cv.configure(cursor="hand2" if any(w.hover for w in self.widgets) else "")
 
     def draw_header(self):
-        tabs = [("STATION", "station"), ("VOICES", "voices"), ("SETTINGS", "settings")]
+        tabs = [("Station", "station"), ("Voices", "voices"), ("Settings", "settings")]
         for i, (label, page) in enumerate(tabs):
             self.add(Nav(self, 300 + i * 138, 18, 128, 36, label, page))
         self.add(Btn(self, 726, 18, 92, 36, "console", self.toggle_console, PAL["cyan"]))
         self.add(Btn(self, 826, 18, 84, 36, "tray", self.hide_to_tray, PAL["accent"]))
-        glow = self.draw_poly(916, 12, 160, 48, "", PAL["accent"], 2, c=14)
-        self.pulse(glow, PAL["accent"], PAL["cyan"], "outline")
         self.add(Btn(self, 920, 16, 152, 40, "launch game", self.launch, PAL["accent"], "solid"))
 
     # -- pages: four tiles on station, cards on voices, rows on settings --
 
     def page_station(self):
         if self.game_ok:
-            game = ("GAME", "FOUND", PAL["ok"], "%s  //  %s" % (self.game_info[0], short(self.game_exe, 46)),
+            game = ("Game", "FOUND", PAL["ok"], "%s  //  %s" % (self.game_info[0], short(self.game_exe, 46)),
                     "change", self.choose_exe, True)
         else:
-            game = ("GAME", "MISSING", PAL["warn"],
+            game = ("Game", "MISSING", PAL["warn"],
                     "Not found yet. Let me look through Steam, or pick DDLC.exe yourself.",
                     "find", self.find_game, True)
         if not self.game_ok:
-            mod = ("MOD", "WAITING", PAL["muted"], "Needs the game first.", "install", None, False)
+            mod = ("Mod", "WAITING", PAL["muted"], "Needs the game first.", "install", None, False)
         elif self.mod == "install":
-            mod = ("MOD", "NOT INSTALLED", PAL["warn"], "Put the voice mod into the game folder.",
+            mod = ("Mod", "NOT INSTALLED", PAL["warn"], "Put the voice mod into the game folder.",
                    "install", self.install, True)
         elif self.mod == "update":
-            mod = ("MOD", "UPDATE", PAL["warn"], "A newer mod is ready to go in.", "update", self.install, True)
+            mod = ("Mod", "UPDATE", PAL["warn"], "A newer mod is ready to go in.", "update", self.install, True)
         else:
-            mod = ("MOD", "READY", PAL["ok"], "Installed and up to date.", "reinstall", self.install, True)
+            mod = ("Mod", "READY", PAL["ok"], "Installed and up to date.", "reinstall", self.install, True)
         has_key = bool(self.key_var.get().strip())
-        key = ("API KEY", "READY" if has_key else "MISSING", PAL["ok"] if has_key else PAL["warn"],
+        key = ("API key", "READY" if has_key else "MISSING", PAL["ok"] if has_key else PAL["warn"],
                "Your own Fish Audio key. It stays on this PC, in AppData.",
                "settings", lambda: self.go("settings"), True)
         voiced = [n for n in CHARACTERS if self.chars[n]["enabled"].get() and self.chars[n]["voice"].get().strip()]
-        voices = ("VOICES", "%d / 4 VOICED" % len(voiced), PAL["ok"] if voiced else PAL["warn"],
+        voices = ("Voices", "%d / 4 VOICED" % len(voiced), PAL["ok"] if voiced else PAL["warn"],
                   "Paste a voice ID for each girl. Tap listen to test one.",
                   "tune", lambda: self.go("voices"), True)
         steps = [game, mod, key, voices]
         for i, (title, tag, tcol, desc, btn, cmd, enabled) in enumerate(steps):
             x = RIGHT_X + (i % 2) * 360
             y = CONTENT_TOP + (i // 2) * 196
-            self.draw_poly(x, y, 344, 180, PAL["panel"], tcol, 2, c=16)
+            self.draw_poly(x, y, 344, 180, PAL["panel"], PAL["edge"], 1, c=22, shadow=True)
             self.draw_text(x + 18, y + 14, "%02d" % (i + 1), F_HEAD, tcol)
             self.draw_text(x + 326, y + 20, tag, F_BTN, tcol, anchor="ne")
             self.draw_text(x + 18, y + 58, title, F_NAME, PAL["text"])
             self.draw_text(x + 18, y + 84, desc, F_SMALL, PAL["muted"], width=308)
             self.add(Btn(self, x + 344 - 18 - 120, y + 180 - 44, 120, 28, btn, cmd, PAL["cyan"], "ghost", enabled))
         ready = sum(1 for s in steps if s[2] == PAL["ok"])
-        self.draw_text(RIGHT_X, 486, "%d OF 4 READY" % ready, F_LABEL, PAL["muted"])
+        self.draw_text(RIGHT_X, 486, "%d of 4 ready" % ready, F_LABEL, PAL["muted"])
         for i in range(4):
             x = RIGHT_X + i * 180
-            self.cv.create_rectangle(x, 506, x + 168, 516, fill=PAL["ok"] if i < ready else PAL["edge"],
-                                     outline="", tags="ui")
+            self.draw_poly(x, 506, 168, 10, PAL["ok"] if i < ready else PAL["edge"], "", 0, c=5)
         if self.update_tag:
             x, y = RIGHT_X, 552
             self.draw_poly(x, y, RIGHT_W, 80, PAL["panel2"], PAL["accent"], 2, c=16)
@@ -1199,22 +1188,22 @@ class DokiDub(tk.Tk):
         c = self.chars[name]
         col = PAL[name]
         w = CARD_W
-        self.draw_poly(cx, cy, w, CARD_H, PAL["panel"], col, 2, c=16)
-        self.draw_text(cx + 18, cy + 16, NAMES[name].upper(), F_NAME, col)
+        self.draw_poly(cx, cy, w, CARD_H, PAL["panel"], PAL["edge"], 1, c=22, shadow=True)
+        self.draw_text(cx + 18, cy + 16, NAMES[name], F_NAME, col)
         self.add(Toggle(self, cx + w - 74, cy + 14, c["enabled"], col))
-        self.draw_text(cx + 18, cy + 52, "VOICE ID", F_LABEL, PAL["muted"])
-        self.draw_text(cx + 18, cy + 104, "EMOTION", F_LABEL, PAL["muted"])
+        self.draw_text(cx + 18, cy + 52, "Voice ID", F_LABEL, PAL["muted"])
+        self.draw_text(cx + 18, cy + 104, "Emotion", F_LABEL, PAL["muted"])
         self.add(Selector(self, cx + 16, cy + 118, 170, 28, c["emotion"], EMOTIONS, col))
-        self.draw_text(cx + 18, cy + 158, "VOLUME", F_LABEL, PAL["muted"])
+        self.draw_text(cx + 18, cy + 158, "Volume", F_LABEL, PAL["muted"])
         self.add(Slider(self, cx + 16, cy + 178, 252, c["volume"], col))
         self.draw_text(cx + w - 16, cy + 188, "%d%%" % round(c["volume"].get() * 100), F_BTN,
                        PAL["text"], anchor="e")
-        self.draw_text(cx + 18, cy + 206, "SAY (BLANK = DEFAULT)", F_LABEL, PAL["muted"])
+        self.draw_text(cx + 18, cy + 206, "Test line (blank = default)", F_LABEL, PAL["muted"])
         self.add(Btn(self, cx + w - 16 - 96, cy + 200, 96, 22, "listen",
                      lambda n=name: self.preview(n), col, "solid"))
 
     def setting_row(self, y, h, label):
-        self.draw_poly(RIGHT_X, y, RIGHT_W, h, PAL["panel"], PAL["edge"], 1, c=12)
+        self.draw_poly(RIGHT_X, y, RIGHT_W, h, PAL["panel"], PAL["edge"], 1, c=18)
         if label:
             self.draw_text(RIGHT_X + 16, y + h / 2.0, label, F_LABEL, PAL["muted"], anchor="w")
 
@@ -1224,21 +1213,21 @@ class DokiDub(tk.Tk):
         btn_x = right - 16 - 116
 
         y = CONTENT_TOP
-        self.setting_row(y, 44, "GAME")
+        self.setting_row(y, 44, "Game")
         self.draw_text(val, y + 22, short(self.game_exe or "not found yet", 52), F_SMALL, PAL["text"], anchor="w")
         self.add(Btn(self, btn_x, y + 8, 116, 28, "change", self.choose_exe, PAL["cyan"]))
 
         y += 50
-        self.setting_row(y, 44, "API KEY")
+        self.setting_row(y, 44, "API key")
         self.add(Btn(self, btn_x, y + 8, 116, 28, "hide" if not self.key_hidden else "show",
                      self.toggle_key, PAL["cyan"]))
 
         y += 50
-        self.setting_row(y, 44, "MODEL")
+        self.setting_row(y, 44, "Model")
         self.add(Selector(self, val, y + 8, 180, 28, self.model_var, MODELS, PAL["cyan"]))
 
         y += 50
-        self.setting_row(y, 44, "CACHE")
+        self.setting_row(y, 44, "Cache")
         if self.cache_dir:
             where = self.cache_dir
         elif self.game_ok:
@@ -1262,7 +1251,7 @@ class DokiDub(tk.Tk):
         self.add(Toggle(self, right - 16 - 56, y + 10, self.open_console, PAL["cyan"]))
 
         y += 50
-        self.setting_row(y, 44, "MOD")
+        self.setting_row(y, 44, "Mod")
         if self.game_ok:
             state = {"install": "not installed", "update": "newer mod ready",
                      "current": "installed and up to date"}[self.mod]
@@ -1272,7 +1261,7 @@ class DokiDub(tk.Tk):
         self.add(Btn(self, btn_x, y + 8, 116, 28, "remove", self.remove, style="danger", enabled=self.game_ok))
 
         y += 50
-        self.setting_row(y, 44, "VOLUME")
+        self.setting_row(y, 44, "Volume")
         self.add(Slider(self, val, y + 12, 200, self.master_var, PAL["accent"]))
         self.draw_text(val + 216, y + 22, "%d%%" % round(float(self.master_var.get()) * 100),
                        F_SMALL, PAL["text"], anchor="w")
@@ -1286,7 +1275,7 @@ class DokiDub(tk.Tk):
         self.add(Toggle(self, right - 16 - 56, y + 10, self.sanitize_var, PAL["cyan"]))
 
         y += 50
-        self.setting_row(y, 44, "PRONOUNCE")
+        self.setting_row(y, 44, "Pronounce")
 
         self.add(Btn(self, RIGHT_X, 604, 200, 38, "save settings", self.save_all, PAL["accent"], "solid"))
         self.add(Btn(self, RIGHT_X + 216, 604, 150, 38, "open logs", self.open_logs, PAL["cyan"]))
@@ -1306,8 +1295,8 @@ class DokiDub(tk.Tk):
         col = PAL[self.sprite_girl]
         self.add(Btn(self, SPR_X + 16, SPR_Y + SPR_H - 56, 40, 36, "<", lambda: self.cycle_girl(-1), col))
         self.add(Btn(self, SPR_X + SPR_W - 56, SPR_Y + SPR_H - 56, 40, 36, ">", lambda: self.cycle_girl(1), col))
-        self.draw_text(SPR_CX, SPR_Y + SPR_H - 38, NAMES[self.sprite_girl].upper(), F_NAME, col, anchor="center")
-        self.draw_text(SPR_X + 34, SPR_Y + 30, NAMES[self.sprite_girl].upper(), F_LABEL, col)
+        self.draw_text(SPR_CX, SPR_Y + SPR_H - 38, NAMES[self.sprite_girl], F_NAME, col, anchor="center")
+        self.draw_text(SPR_X + 34, SPR_Y + 30, NAMES[self.sprite_girl], F_LABEL, col)
         self.add(SpriteHit(self, SPR_X + 16, 244, SPR_W - 32, 340))
 
     def cycle_girl(self, step):
@@ -1325,7 +1314,7 @@ class DokiDub(tk.Tk):
         name = self.sprite_girl
         col = PAL[name]
         cv.itemconfigure(self.stage, outline=col)
-        cv.itemconfigure(self.fb_ring, outline=col)
+        cv.itemconfigure(self.fb_ring, fill=mix(col, "#FFFFFF", 0.72))
         img = self.sprite_imgs.get(name)
         if img is not None:
             cv.itemconfigure(self.sprite_item, image=img, state="normal")
@@ -1370,37 +1359,8 @@ class DokiDub(tk.Tk):
             return
         self.t += 0.05
         cv = self.cv
-        s = math.sin(self.t)
-        for st in self.stars:
-            st[2] -= st[3]
-            if st[2] < -10:
-                st[2] = H + 10
-                st[1] = random.uniform(0, W)
-            cv.coords(st[0], st[1], st[2])
-        self.sweep_y = (self.sweep_y + 2) % (H + 60)
-        cv.coords(self.sweep, 0, self.sweep_y - 60, W, self.sweep_y)
-        for item, a, b, opt in self.pulses_static + self.pulses:
-            cv.itemconfigure(item, **{opt: mix(a, b, (s + 1) / 2.0)})
-
-        now = time.time()
-        if now >= self.next_glitch and not self.overlay_active:
-            self.glitch_frames = 4
-            self.next_glitch = now + random.uniform(3.5, 7.0)
-        if self.glitch_frames > 0:
-            dx = random.choice([-4, -3, 3, 4])
-            cv.coords(self.title_ghost1, 24 + dx, 10)
-            cv.coords(self.title_ghost2, 24 - dx, 10)
-            cv.itemconfigure(self.title_ghost1, state="normal")
-            cv.itemconfigure(self.title_ghost2, state="normal")
-            self.glitch_frames -= 1
-        else:
-            cv.itemconfigure(self.title_ghost1, state="hidden")
-            cv.itemconfigure(self.title_ghost2, state="hidden")
-
-        bob = math.sin(self.t * 1.6) * 6
+        bob = math.sin(self.t * 1.6) * 5
         cv.coords(self.sprite_item, SPR_CX, 244 + bob)
-        cv.itemconfigure(self.fb_ring, start=(self.t * 60) % 360)
-        cv.itemconfigure(self.fb_ring2, start=(-self.t * 90) % 360)
 
         target = self.her_line()
         if target != self.bubble_target:
@@ -1410,7 +1370,7 @@ class DokiDub(tk.Tk):
             self.bubble_idx += 1
             cv.itemconfigure(self.bubble_text_id, text=target[:self.bubble_idx])
         else:
-            cursor = "_" if int(self.t * 4) % 2 == 0 else " "
+            cursor = "|" if int(self.t * 3) % 2 == 0 else " "
             cv.itemconfigure(self.bubble_text_id, text=target + cursor)
         self.after(33, self.tick)
 
@@ -1422,18 +1382,19 @@ class DokiDub(tk.Tk):
         self.update_entries()
         cv.delete("overlay")
         cv.create_rectangle(0, 0, W, H, fill=PAL["bg"], outline="", tags="overlay")
-        cv.create_text(W / 2.0, H / 2.0 - 110, text=title, font=("Segoe UI Black", 44),
+        cv.create_text(W / 2.0, H / 2.0 - 110, text=title, font=("Segoe UI Black", 40),
                        fill=PAL["accent"], tags="overlay")
-        sub = cv.create_text(W / 2.0, H / 2.0 - 20, text="", font=F_MONO, fill=PAL["ink"],
+        sub = cv.create_text(W / 2.0, H / 2.0 - 20, text="", font=F_BODY, fill=PAL["text"],
                              anchor="n", justify="center", tags="overlay")
         bx, by, bw = W / 2.0 - 220, H / 2.0 + 70, 440
-        cv.create_rectangle(bx, by, bx + bw, by + 10, outline=PAL["edge"], fill=PAL["panel"], tags="overlay")
-        bar = cv.create_rectangle(bx, by, bx, by + 10, fill=PAL["accent"], outline="", tags="overlay")
+        cv.create_line(bx, by + 5, bx + bw, by + 5, fill=PAL["edge"], width=10, capstyle="round", tags="overlay")
+        bar = cv.create_line(bx, by + 5, bx + 0.1, by + 5, fill=PAL["accent"], width=10, capstyle="round",
+                             tags="overlay")
         start = time.time()
 
         def step():
             p = min(1.0, (time.time() - start) / max(0.01, seconds))
-            cv.coords(bar, bx, by, bx + bw * p, by + 10)
+            cv.coords(bar, bx, by + 5, bx + max(0.1, bw * p), by + 5)
             n = min(len(lines), int(p * len(lines)) + 1)
             cv.itemconfigure(sub, text="\n".join(lines[:n]))
             if p < 1.0:

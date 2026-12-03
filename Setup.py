@@ -18,16 +18,15 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 
 APP = "DokiDub"
-SETUP_VERSION = "1.1.4"
+SETUP_VERSION = "1.2.0"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 # The launcher runs the setup with --auto-update after a download: no clicks, reopen DokiDub, delete the setup.
 AUTO = "--auto-update" in sys.argv
 PY_CANDIDATES = [["py", "-3.13"], ["py", "-3.12"], ["py", "-3.14"], ["py"], ["python"]]
 PAL = {
-    "bg": "#FFF1F7", "panel": "#FFFFFF", "panel2": "#FFE4F1", "edge": "#F2C9DE",
-    "text": "#4A2C5A", "ink": "#4A2C5A", "muted": "#8E7A9E", "accent": "#FF6FA5", "cyan": "#7DB8F5",
-    "ok": "#3FBF7F", "warn": "#F5A623", "error": "#FF5C7A",
-    "monika": "#6FD79A", "natsuki": "#FF7FAF", "sayori": "#7DB8F5", "yuri": "#B08CF5",
+    "bg": "#FFF8FC", "panel": "#FFFFFF", "panel2": "#FFF0F7", "edge": "#F4D5E7", "shadow": "#F5DCEB",
+    "text": "#5B3D66", "ink": "#5B3D66", "muted": "#A08BB0", "accent": "#FF7AB0", "cyan": "#86BDF2",
+    "ok": "#4CC48C", "warn": "#F7A93B", "error": "#FF6B86",
 }
 
 
@@ -153,7 +152,6 @@ class Setup(tk.Tk):
         self.sweep_x = -180
         self.build_ui()
         self.after(100, self.poll)
-        self.after(40, self.animate)
         if AUTO:
             self.withdraw()
             self.after(300, self.auto_start)
@@ -181,16 +179,15 @@ class Setup(tk.Tk):
         head = tk.Canvas(self, width=720, height=120, bg=PAL["panel"], highlightthickness=0, bd=0)
         head.pack(fill="x")
         self.head = head
-        self.sweep = head.create_rectangle(-180, 0, -120, 120, fill=PAL["cyan"], outline="", stipple="gray12")
-        head.create_text(28, 36, text="DOKIDUB", font=("Segoe UI Black", 26), fill=PAL["text"], anchor="w")
-        head.create_text(30, 80, text="SETUP  //  %s" % ("PORTABLE" if self.portable else "INSTALLER"),
-                         font=("Consolas", 9), fill=PAL["muted"], anchor="w")
-        self.bar = head.create_rectangle(0, 116, 720, 120, fill=PAL["accent"], outline="")
+        head.create_text(28, 38, text="DokiDub", font=("Segoe UI Black", 26), fill=PAL["accent"], anchor="w")
+        head.create_text(30, 80, text="Setup for %s" % ("the portable copy" if self.portable else "a normal install"),
+                         font=("Segoe UI", 10), fill=PAL["muted"], anchor="w")
+        head.create_rectangle(0, 118, 720, 120, fill=PAL["edge"], outline="")
 
         body = tk.Frame(self, bg=PAL["bg"])
         body.pack(fill="both", expand=True, padx=28, pady=18)
 
-        tk.Label(body, text="INSTALL FOLDER", font=("Consolas", 9), fg=PAL["muted"], bg=PAL["bg"]).pack(anchor="w")
+        tk.Label(body, text="Install folder", font=("Segoe UI Semibold", 9), fg=PAL["muted"], bg=PAL["bg"]).pack(anchor="w")
         row = tk.Frame(body, bg=PAL["bg"])
         row.pack(fill="x", pady=(6, 14))
         self.folder = tk.StringVar(value=default_install_folder())
@@ -213,7 +210,7 @@ class Setup(tk.Tk):
                            activebackground=PAL["bg"], activeforeground=PAL["cyan"], selectcolor=PAL["panel2"],
                            bd=0, highlightthickness=0).pack(anchor="w", pady=2)
 
-        self.install_btn = self.neon_button(body, "INSTALL DOKIDUB", self.start_install, PAL["accent"], solid=True)
+        self.install_btn = self.neon_button(body, "Install DokiDub", self.start_install, PAL["accent"], solid=True)
         self.install_btn.pack(pady=18, ipadx=24, ipady=6)
 
         self.log = tk.Text(body, height=12, bg="#FFFFFF", fg="#2E8B57", relief="flat", bd=0,
@@ -230,7 +227,7 @@ class Setup(tk.Tk):
 
     def refresh_button(self):
         if hasattr(self, "install_btn") and not self.done_folder:
-            self.install_btn.configure(text="UPDATE DOKIDUB" if self.existing_install() else "INSTALL DOKIDUB")
+            self.install_btn.configure(text="Update DokiDub" if self.existing_install() else "Install DokiDub")
 
     def neon_button(self, parent, text, cmd, color, solid=False):
         base = color if solid else PAL["panel2"]
@@ -255,16 +252,8 @@ class Setup(tk.Tk):
             self.folder.set(os.path.join(path, APP) if os.path.basename(path).lower() != APP.lower() else path)
 
     def animate(self):
-        self.t += 0.05
-        w = self.head.winfo_width() or 720
-        glow = (math.sin(self.t) + 1) / 2.0
-        self.head.itemconfigure(self.bar, fill=PAL["accent"] if glow < 0.5 else PAL["cyan"])
-        if self.busy:
-            self.sweep_x = (self.sweep_x + 10) % (w + 180)
-        else:
-            self.sweep_x = -180
-        self.head.coords(self.sweep, self.sweep_x - 180, 0, self.sweep_x - 120, 120)
-        self.after(40, self.animate)
+        # The header is still now: no sweeping bars, just a calm setup window.
+        return
 
     def say(self, text):
         self.events.put(text)
@@ -289,7 +278,7 @@ class Setup(tk.Tk):
         self.after(100, self.poll)
 
     def finish_ok(self):
-        self.install_btn.configure(text="OPEN DOKIDUB")
+        self.install_btn.configure(text="Open DokiDub")
 
     def open_dokidub(self):
         exe = os.path.join(self.done_folder, APP + ".exe")
