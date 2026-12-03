@@ -30,7 +30,7 @@ Not sure which version you have, or whether to update? See the [changelog](CHANG
 2. Let it find DDLC. If it can't, pick `DDLC.exe` yourself.
 3. Open DokiDub, paste your Fish Audio API key in **Settings**, and press **launch**.
 
-You need your own [Fish Audio](https://fish.audio) API key. DokiDub doesn't include one, and voice lines are billed to your account.
+You need your own [Fish Audio](https://fish.audio) API key. DokiDub doesn't include one, and voice lines are ran on your account.
 
 ## Updates
 DokiDub checks for a new release when it starts. When one is out, a **get 1.x.x** button appears on the settings page. Press it, and the new installer downloads and opens.
