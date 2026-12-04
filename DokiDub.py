@@ -49,7 +49,14 @@ except ImportError:
     pystray = None
 
 APP_NAME = "DokiDub"
-VERSION = "1.2.0"
+VERSION = "1.2.1"
+NOTICE_TEXT = (
+    "DokiDub is a fan mod for Doki Doki Literature Club.\n\n"
+    "It is not made by, affiliated with, or endorsed by Team Salvato.\n"
+    "It adds AI-generated voices to the characters.\n\n"
+    "Please finish the original game before you play with this mod. "
+    "You can get it at https://ddlc.moe"
+)
 UPDATE_REPO = "doomAWL2/DokiDub"
 UPDATE_ASSET = "DokiDub_Installer.exe"
 GAME_FOLDER_NAME = "Doki Doki Literature Club"
@@ -936,6 +943,8 @@ class DokiDub(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
         self.after(400, lambda: play_sound("hello"))
         self.after(4000, lambda: self.check_updates(manual=False))
+        if not self.settings.get("notice_seen"):
+            self.after(5000, self.show_notice)
         self.overlay("DOKIDUB", BOOT_LINES, 2.2, done=self.intro_done)
         log("INFO", "DokiDub launcher %s started" % VERSION)
         if self.open_console.get():
@@ -1550,6 +1559,7 @@ class DokiDub(tk.Tk):
             "muted": bool(self.mute_var.get()),
             "sanitize": bool(self.sanitize_var.get()),
             "pronounce_text": self.pron_var.get().strip(),
+            "notice_seen": bool(self.settings.get("notice_seen", False)),
         }
         SECRETS[:] = [data["api_key"]]
         save_settings(data)
@@ -1577,6 +1587,11 @@ class DokiDub(tk.Tk):
         path = os.path.join(os.path.dirname(self.game_exe), "game", CONFIG_FILE)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
+
+    def show_notice(self):
+        messagebox.showinfo("DokiDub", NOTICE_TEXT, parent=self)
+        self.settings["notice_seen"] = True
+        self.save_all(quiet=True)
 
     def check_updates_clicked(self):
         self.check_updates(manual=True)

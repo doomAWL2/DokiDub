@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 
 APP = "DokiDub"
-SETUP_VERSION = "1.2.0"
+SETUP_VERSION = "1.2.1"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 # The launcher runs the setup with --auto-update after a download: no clicks, reopen DokiDub, delete the setup.
 AUTO = "--auto-update" in sys.argv
